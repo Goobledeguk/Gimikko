@@ -8,24 +8,32 @@
 // The "+" button in the header opens a form (CreateEventModal) that saves a
 // new event to the database as the logged-in person.
 //
-// Flow:  mount -> fetchEvents() + my saved/joined ids -> grid
+// SEARCH + FILTER: the search box matches the event name or locality (type as
+// you go), and the category chips narrow the grid to one event type. Both
+// happen on the phone — no extra database request — because the full list is
+// already loaded.
+//
+// Flow:  mount -> fetchEvents() + my saved/joined ids + categories -> grid
+//        type / tap a chip -> grid narrows instantly (filteredEvents)
 //        tap a button -> screen updates instantly -> database call (undone if it fails)
 //        "+" -> form -> createEvent() -> onCreated -> reload -> new event appears
 // =============================================================================
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   FlatList,
   Image,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { ScrollView as ChipScrollView } from 'react-native-gesture-handler';
 import { Ionicons } from '@expo/vector-icons';
 import CreateEventModal from '../components/CreateEventModal.jsx';
 import Skeleton from '../components/Skeleton.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
-import { fetchEvents } from '../services/events';
+import { fetchCategories, fetchEvents } from '../services/events';
 import { fetchMyEventFlags, setJoined, setSaved } from '../services/account';
 import { formatDate } from '../utils/date';
 
@@ -96,20 +104,44 @@ export default function DiscoverScreen() {
   const [actionError, setActionError] = useState(''); // a save/join that didn't go through
   const [revealedId, setRevealedId] = useState(null); // which card is showing its details (one at a time)
   const [formVisible, setFormVisible] = useState(false);
+  const [search, setSearch] = useState(''); // typed into the search box
+  const [categories, setCategories] = useState([]); // event types for the chips
+  const [categoryId, setCategoryId] = useState(null); // null = "All"
 
-  // Fetches the events and my saved/joined ids together; on failure keeps
-  // whatever was already on screen.
+  // Fetches the events, my saved/joined ids and the categories together; on
+  // failure keeps whatever was already on screen.
   const loadEvents = useCallback(async () => {
     try {
       setError(null);
-      const [list, flags] = await Promise.all([fetchEvents(), fetchMyEventFlags(user.id)]);
+      const [list, flags, types] = await Promise.all([
+        fetchEvents(),
+        fetchMyEventFlags(user.id),
+        fetchCategories(),
+      ]);
       setEvents(list);
       setSavedIds(flags.savedIds);
       setJoinedIds(flags.joinedIds);
+      setCategories(types);
     } catch (e) {
       setError(e.message || 'Unknown error');
     }
   }, [user.id]);
+
+  // What the grid actually shows: the search text and the chosen category
+  // applied on top of the loaded list.
+  const filteredEvents = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    return events.filter((event) => {
+      if (categoryId && event.category?.id !== categoryId) return false;
+      if (!term) return true;
+      return (
+        event.name.toLowerCase().includes(term) ||
+        (event.location?.name ?? '').toLowerCase().includes(term)
+      );
+    });
+  }, [events, search, categoryId]);
+
+  const filtersActive = search.trim() !== '' || categoryId !== null;
 
   // Runs once when the screen first mounts
   useEffect(() => {
@@ -175,7 +207,7 @@ export default function DiscoverScreen() {
 
     return (
       <FlatList
-        data={events}
+        data={filteredEvents}
         keyExtractor={(event) => event.id}
         numColumns={2}
         columnWrapperStyle={styles.row}
@@ -198,9 +230,30 @@ export default function DiscoverScreen() {
         )}
         ListEmptyComponent={
           <View style={styles.centered}>
-            <Ionicons name="calendar-outline" size={44} color="#bbb" />
-            <Text style={styles.stateTitle}>No events yet</Text>
-            <Text style={styles.stateText}>Tap the + button to add the first one.</Text>
+            <Ionicons
+              name={filtersActive ? 'search-outline' : 'calendar-outline'}
+              size={44}
+              color="#bbb"
+            />
+            <Text style={styles.stateTitle}>
+              {filtersActive ? 'No matching events' : 'No events yet'}
+            </Text>
+            <Text style={styles.stateText}>
+              {filtersActive
+                ? 'Try a different name, locality or category.'
+                : 'Tap the + button to add the first one.'}
+            </Text>
+            {filtersActive && (
+              <TouchableOpacity
+                style={styles.retryButton}
+                onPress={() => {
+                  setSearch('');
+                  setCategoryId(null);
+                }}
+              >
+                <Text style={styles.retryText}>Clear filters</Text>
+              </TouchableOpacity>
+            )}
           </View>
         }
       />
@@ -221,6 +274,58 @@ export default function DiscoverScreen() {
           <Ionicons name="add" size={24} color="#ffffff" />
         </TouchableOpacity>
       </View>
+
+      {/* Search box — filters by event name or locality as you type */}
+      <View style={styles.searchBox}>
+        <Ionicons name="search" size={18} color="#888" />
+        <TextInput
+          style={styles.searchInput}
+          value={search}
+          onChangeText={setSearch}
+          placeholder="Search events or localities"
+          placeholderTextColor="#aaa"
+          returnKeyType="search"
+        />
+        {search ? (
+          <TouchableOpacity onPress={() => setSearch('')} hitSlop={8} accessibilityLabel="Clear search">
+            <Ionicons name="close-circle" size={18} color="#bbb" />
+          </TouchableOpacity>
+        ) : null}
+      </View>
+
+      {/* Category chips — one horizontal row, "All" first */}
+      {categories.length > 0 && (
+        <ChipScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipRow}
+          style={styles.chipScroll}
+        >
+          <TouchableOpacity
+            style={[styles.chip, categoryId === null && styles.chipSelected]}
+            onPress={() => setCategoryId(null)}
+          >
+            <Text style={[styles.chipText, categoryId === null && styles.chipTextSelected]}>
+              All
+            </Text>
+          </TouchableOpacity>
+
+          {categories.map((category) => {
+            const selected = categoryId === category.id;
+            return (
+              <TouchableOpacity
+                key={category.id}
+                style={[styles.chip, selected && styles.chipSelected]}
+                onPress={() => setCategoryId(selected ? null : category.id)}
+              >
+                <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
+                  {category.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ChipScrollView>
+      )}
 
       {actionError ? <Text style={styles.actionError}>{actionError}</Text> : null}
 
@@ -264,6 +369,57 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // Search box under the title
+  searchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginHorizontal: 16,
+    marginBottom: 10,
+    paddingHorizontal: 14,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: '#F5F5F5',
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    color: '#333',
+    paddingVertical: 0, // Android adds extra space otherwise
+  },
+
+  // Category chips
+  chipScroll: {
+    flexGrow: 0,
+    height: 44, // fixed so the row can never be measured shorter than its chips
+    marginBottom: 12,
+  },
+  chipRow: {
+    paddingHorizontal: 16,
+    gap: 8,
+    alignItems: 'center',
+  },
+  chip: {
+    paddingVertical: 7,
+    paddingHorizontal: 16,
+    borderRadius: 18,
+    backgroundColor: '#F2FDF1',
+    borderWidth: 1,
+    borderColor: '#d7f5d6',
+  },
+  chipSelected: {
+    backgroundColor: '#05dd00',
+    borderColor: '#05dd00',
+  },
+  chipText: {
+    fontSize: 13,
+    color: '#0a8f00',
+    fontWeight: '600',
+  },
+  chipTextSelected: {
+    color: '#ffffff',
+  },
+
   actionError: {
     color: '#d33',
     fontSize: 13,

@@ -1,22 +1,22 @@
 // =============================================================================
 // components/CreateEventModal.jsx — the "new event" form, shown as a bottom
-// sheet. Asks for what an event needs: name, date, locality, and a cover image.
-// It owns all of the form's own state; the screen that opens it only has to
-// pass three props:
+// sheet. Asks for what an event needs: name, date, locality, category, and a
+// cover image. It owns all of the form's own state; the screen that opens it
+// only has to pass three props:
 //   visible    — true/false, whether the sheet is showing
 //   onClose    — called when the user cancels
 //   onCreated  — called after the event was saved (screen then refreshes its list)
 // The event is saved under the logged-in person automatically (the database
 // fills that in), so the form never asks who is posting.
 // =============================================================================
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import BottomSheet from './BottomSheet';
 import LocalityPicker from './LocalityPicker';
 import { form } from './formStyles';
-import { createEvent } from '../services/events';
+import { createEvent, fetchCategories } from '../services/events';
 
 // True only for real calendar dates written as YYYY-MM-DD. The round-trip
 // through Date catches impossible dates like 2026-02-31 (JS would silently
@@ -45,14 +45,26 @@ export default function CreateEventModal({ visible, onClose, onCreated }) {
   const [name, setName] = useState('');
   const [dateText, setDateText] = useState('');
   const [locationId, setLocationId] = useState(null); // chosen locality (its id in the locations table)
+  const [categoryId, setCategoryId] = useState(null); // chosen event type, optional
+  const [categories, setCategories] = useState([]);
   const [asset, setAsset] = useState(null); // the picked image (uri + base64 + mimeType)
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+
+  // Load the event types once, when the sheet first opens. If it fails, the
+  // rest of the form still works — the category is optional.
+  useEffect(() => {
+    if (!visible) return;
+    fetchCategories()
+      .then(setCategories)
+      .catch(() => setCategories([]));
+  }, [visible]);
 
   const resetForm = () => {
     setName('');
     setDateText('');
     setLocationId(null);
+    setCategoryId(null);
     setAsset(null);
     setError('');
   };
@@ -92,7 +104,7 @@ export default function CreateEventModal({ visible, onClose, onCreated }) {
 
     setSubmitting(true);
     try {
-      await createEvent({ name, eventDate: dateText, locationId, asset });
+      await createEvent({ name, eventDate: dateText, locationId, categoryId, asset });
       resetForm();
       onCreated();
     } catch (e) {
@@ -133,6 +145,24 @@ export default function CreateEventModal({ visible, onClose, onCreated }) {
         }}
       />
 
+      <Text style={form.label}>Category (optional)</Text>
+      <View style={styles.chipRow}>
+        {categories.map((category) => {
+          const selected = categoryId === category.id;
+          return (
+            <TouchableOpacity
+              key={category.id}
+              style={[styles.chip, selected && styles.chipSelected]}
+              onPress={() => setCategoryId(selected ? null : category.id)}
+            >
+              <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
+                {category.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
       <Text style={form.label}>Event Image</Text>
       <TouchableOpacity style={styles.imageBox} onPress={pickImage} activeOpacity={0.8}>
         {asset ? (
@@ -163,6 +193,33 @@ export default function CreateEventModal({ visible, onClose, onCreated }) {
 }
 
 const styles = StyleSheet.create({
+  // Event-type chips. Tapping the selected one clears it (category is optional).
+  chipRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  chip: {
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 18,
+    backgroundColor: '#F2FDF1',
+    borderWidth: 1,
+    borderColor: '#d7f5d6',
+  },
+  chipSelected: {
+    backgroundColor: '#05dd00',
+    borderColor: '#05dd00',
+  },
+  chipText: {
+    fontSize: 13,
+    color: '#0a8f00',
+    fontWeight: '600',
+  },
+  chipTextSelected: {
+    color: '#ffffff',
+  },
+
   // Dashed box that shows either the placeholder or the chosen photo
   imageBox: {
     height: 170,

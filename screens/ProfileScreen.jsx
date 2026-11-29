@@ -16,10 +16,12 @@ import {
   Modal,
   RefreshControl,
   ActivityIndicator,
+  Alert,
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import EditProfileModal from "../components/EditProfileModal";
+import EventDetailsModal from "../components/EventDetailsModal";
 import { useAuth } from "../context/AuthContext.jsx";
 import { fetchMySavedEvents, fetchMyStats } from "../services/account";
 import { formatDate } from "../utils/date";
@@ -46,6 +48,9 @@ export default function ProfileScreen() {
   const [showEditPopup, setShowEditPopup] = useState(false);
   const [showSettingsPopup, setShowSettingsPopup] = useState(false);
   const [showAboutPopup, setShowAboutPopup] = useState(false);
+
+  // The saved event whose details sheet is open (null = closed).
+  const [selectedEventId, setSelectedEventId] = useState(null);
 
   // Loads the numbers and the saved list together. On failure, whatever was
   // already on screen stays and a message appears.
@@ -76,6 +81,12 @@ export default function ProfileScreen() {
     setRefreshing(true);
     await Promise.all([loadData(), refreshProfile()]);
     setRefreshing(false);
+  };
+
+  // The Settings menu is a placeholder for now — tapping an option explains
+  // that instead of leaving a button that appears broken.
+  const showComingSoon = (feature) => {
+    Alert.alert(feature, "This is coming in a future update.");
   };
 
   const handleLogout = async () => {
@@ -167,7 +178,12 @@ export default function ProfileScreen() {
           </Text>
         ) : (
           savedEvents.map((event) => (
-            <View key={event.id} style={styles.eventCard}>
+            <TouchableOpacity
+              key={event.id}
+              style={styles.eventCard}
+              onPress={() => setSelectedEventId(event.id)}
+              accessibilityLabel={`Open ${event.name}`}
+            >
 
               {/* Icon representing the event's category */}
               <View style={styles.eventIcon}>
@@ -189,7 +205,9 @@ export default function ProfileScreen() {
                 </Text>
               </View>
 
-            </View>
+              <Ionicons name="chevron-forward" size={20} color="#bbb" />
+
+            </TouchableOpacity>
           ))
         )}
 
@@ -239,6 +257,17 @@ export default function ProfileScreen() {
       {/* EDIT PROFILE — a real form (name, bio, locality) that saves to the database */}
       <EditProfileModal visible={showEditPopup} onClose={() => setShowEditPopup(false)} />
 
+      {/* SAVED EVENT DETAILS — same sheet as Upcoming/Home. Unsaving from here
+          removes it from the list, so reload when the sheet closes. */}
+      <EventDetailsModal
+        eventId={selectedEventId}
+        visible={selectedEventId !== null}
+        onClose={() => {
+          setSelectedEventId(null);
+          loadData();
+        }}
+      />
+
       {/* ------------------------------------------------------------- */}
       {/* SETTINGS POPUP — three category buttons with NO onPress yet. */}
       {/* ------------------------------------------------------------- */}
@@ -252,17 +281,26 @@ export default function ProfileScreen() {
           <View style={styles.popupCard}>
             <Text style={styles.popupTitle}>Settings</Text>
 
-            <TouchableOpacity style={styles.settingsOption}>
+            <TouchableOpacity
+              style={styles.settingsOption}
+              onPress={() => showComingSoon("Activity Log")}
+            >
               <Ionicons name="time-outline" size={20} color="#333" />
               <Text style={styles.settingsOptionText}>Activity Log</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.settingsOption}>
+            <TouchableOpacity
+              style={styles.settingsOption}
+              onPress={() => showComingSoon("Privacy")}
+            >
               <Ionicons name="lock-closed-outline" size={20} color="#333" />
               <Text style={styles.settingsOptionText}>Privacy</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.settingsOption}>
+            <TouchableOpacity
+              style={styles.settingsOption}
+              onPress={() => showComingSoon("Preference")}
+            >
               <Ionicons name="options-outline" size={20} color="#333" />
               <Text style={styles.settingsOptionText}>Preference</Text>
             </TouchableOpacity>

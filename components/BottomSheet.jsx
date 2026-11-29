@@ -4,19 +4,23 @@
 // details sheets.
 //   visible   — show or hide it
 //   title     — heading text
-//   onClose   — called by the X, the Android back button, or a downward swipe
+//   onClose   — called by the X, the Android back button, a downward swipe on
+//               the grab handle/header, or a tap on the dim area
 //   children  — whatever goes inside (the form fields)
 //
-// Swipe-to-dismiss: drag the handle/header down past ~120px (or flick it) and
-// the sheet slides away. Otherwise it springs back. The scrollable body is
-// left alone so scrolling still works normally.
+// SWIPE-TO-DISMISS
+// The drag gesture lives on the HANDLE + HEADER at the top of the sheet, not
+// on the scrolling content. That is deliberate: a Pan gesture wrapped around a
+// ScrollView fights the scroll (and often loses on the New Architecture), which
+// is why swiping the body did nothing before. With the gesture on the header:
+//   • dragging the handle/title down slides the sheet away,
+//   • the body still scrolls normally,
+//   • and X / dim-area tap / Android back always close it too.
 // =============================================================================
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import {
-  Animated,
   KeyboardAvoidingView,
   Modal,
-  PanResponder,
   Platform,
   Pressable,
   ScrollView,
@@ -25,122 +29,115 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import Animated, {
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 
+const CLOSE_DISTANCE = 80; // px dragged down before letting go closes the sheet
+const CLOSE_VELOCITY = 800; // or a fast flick downward
+
 export default function BottomSheet({ visible, title, onClose, children }) {
-  const translateY = useRef(new Animated.Value(0)).current;
+  const translateY = useSharedValue(0); // how far the sheet is dragged down
 
-  // How far the inner ScrollView is scrolled. Used to decide whether a
-  // downward drag should move the sheet or scroll the content back up.
-  const scrollOffset = useRef(0);
-
-  // Keep the latest onClose reachable from the PanResponder, which is created
-  // only once and would otherwise capture a stale callback.
+  // Keep the latest onClose reachable from the gesture worklet (which is
+  // created once and cannot read React state directly).
   const onCloseRef = useRef(onClose);
   useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
 
-  // Every time the sheet opens, make sure it starts fully in place.
+  const closeSheet = useCallback(() => {
+    onCloseRef.current?.();
+  }, []);
+
+  // Reset the sheet every time it opens.
   useEffect(() => {
-    if (visible) {
-      translateY.setValue(0);
-      scrollOffset.current = 0;
-    }
+    if (visible) translateY.value = 0;
   }, [visible, translateY]);
 
-  const closeWithSlide = () => {
-    Animated.timing(translateY, {
-      toValue: 600, // far enough to leave the screen
-      duration: 180,
-      useNativeDriver: true,
-    }).start(() => {
-      translateY.setValue(0);
-      onCloseRef.current?.();
-    });
-  };
-
-  const panResponder = useRef(
-    PanResponder.create({
-      // Capture phase: a downward drag anywhere on the sheet dismisses it —
-      // but only while the content is at the top, so normal scrolling (up, or
-      // down through already-scrolled content) keeps working.
-      onMoveShouldSetPanResponderCapture: (_, gesture) =>
-        scrollOffset.current <= 0 &&
-        gesture.dy > 10 &&
-        Math.abs(gesture.dy) > Math.abs(gesture.dx),
-      // Bubble phase: the header/handle is not scrollable, so dragging it down
-      // still dismisses even if the body happens to be scrolled.
-      onMoveShouldSetPanResponder: (_, gesture) =>
-        gesture.dy > 10 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
-      onPanResponderMove: (_, gesture) => {
-        if (gesture.dy > 0) translateY.setValue(gesture.dy);
-      },
-      onPanResponderRelease: (_, gesture) => {
-        // A short flick or a deliberate drag both dismiss the sheet.
-        if (gesture.dy > 80 || gesture.vy > 0.8) {
-          closeWithSlide();
-        } else {
-          Animated.spring(translateY, {
-            toValue: 0,
-            useNativeDriver: true,
-            bounciness: 4,
-          }).start();
-        }
-      },
-      onPanResponderTerminate: () => {
-        Animated.spring(translateY, {
-          toValue: 0,
-          useNativeDriver: true,
-        }).start();
-      },
+  const panGesture = Gesture.Pan()
+    // Only activate on a DOWNWARD drag; upward drags should do nothing here.
+    .activeOffsetY([-100000, 10])
+    // Give up if the finger is mostly moving sideways.
+    .failOffsetX([-24, 24])
+    .onUpdate((event) => {
+      if (event.translationY > 0) {
+        translateY.value = event.translationY;
+      }
     })
-  ).current;
+    .onEnd((event) => {
+      if (translateY.value > CLOSE_DISTANCE || event.velocityY > CLOSE_VELOCITY) {
+        translateY.value = withTiming(700, { duration: 180 }, (finished) => {
+          if (finished) runOnJS(closeSheet)();
+        });
+      } else {
+        translateY.value = withSpring(0, { damping: 20, stiffness: 220 });
+      }
+    })
+    .onFinalize((_event, success) => {
+      // Gesture cancelled (not ended normally) -> settle back in place.
+      if (!success && translateY.value !== 0) {
+        translateY.value = withSpring(0, { damping: 20, stiffness: 220 });
+      }
+    });
+
+  const sheetStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: translateY.value }],
+  }));
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        style={styles.overlay}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        {/* Tapping the dim area outside the sheet also closes it */}
-        <Pressable
-          style={StyleSheet.absoluteFill}
-          onPress={onClose}
-          accessibilityLabel="Close"
-        />
-
-        <Animated.View
-          style={[styles.sheet, { transform: [{ translateY }] }]}
-          {...panResponder.panHandlers}
+      {/* Android needs its own gesture root inside a Modal */}
+      <GestureHandlerRootView style={styles.root}>
+        <KeyboardAvoidingView
+          style={styles.overlay}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-          {/* Visible drag handle */}
-          <View style={styles.handle} />
+          {/* Tapping the dim area outside the sheet also closes it */}
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={onClose}
+            accessibilityLabel="Close"
+          />
 
-          <View style={styles.header}>
-            <Text style={styles.title}>{title}</Text>
-            <TouchableOpacity onPress={onClose} hitSlop={10}>
-              <Ionicons name="close" size={24} color="#555" />
-            </TouchableOpacity>
-          </View>
+          <Animated.View style={[styles.sheet, sheetStyle]}>
+            {/* Drag area: the visible handle plus the title row */}
+            <GestureDetector gesture={panGesture}>
+              <View style={styles.dragArea}>
+                <View style={styles.handle} />
 
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-            onScroll={(event) => {
-              scrollOffset.current = event.nativeEvent.contentOffset.y;
-            }}
-            scrollEventThrottle={16}
-          >
-            {children}
-          </ScrollView>
-        </Animated.View>
-      </KeyboardAvoidingView>
+                <View style={styles.header}>
+                  <Text style={styles.title}>{title}</Text>
+                  <TouchableOpacity onPress={onClose} hitSlop={10}>
+                    <Ionicons name="close" size={24} color="#555" />
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </GestureDetector>
+
+            <ScrollView
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
+              {children}
+            </ScrollView>
+          </Animated.View>
+        </KeyboardAvoidingView>
+      </GestureHandlerRootView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
   // Dim backdrop; justifyContent: 'flex-end' pins the sheet to the bottom
   overlay: {
     flex: 1,
@@ -151,9 +148,13 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    padding: 20,
+    paddingHorizontal: 20,
     paddingBottom: 28,
     maxHeight: '90%',
+  },
+  // Handle + header move together when dragged
+  dragArea: {
+    paddingBottom: 4,
   },
   // The little pill that tells the user this sheet can be dragged down
   handle: {
@@ -162,14 +163,13 @@ const styles = StyleSheet.create({
     height: 5,
     borderRadius: 3,
     backgroundColor: '#ddd',
-    marginTop: -6,
+    marginTop: 10,
     marginBottom: 10,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 4,
   },
   title: {
     fontSize: 20,

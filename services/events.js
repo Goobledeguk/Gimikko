@@ -16,9 +16,12 @@ const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp']; // must match t
 // events.location_id are foreign keys, Supabase pulls the related row along
 // in the same request. An event comes back shaped like:
 //   { id, name, event_date, image_url,
-//     category: { key, label } | null,  location: { name } | null }
+//     category: { key, label } | null,  location: { name } | null,
+//     creator: { display_name } | null }
+// The `!created_by` part tells Supabase WHICH foreign key to follow (events
+// reference profiles through created_by), so the host name joins correctly.
 const EVENT_COLUMNS =
-  'id, name, event_date, image_url, category:categories(key, label), location:locations(name)';
+  'id, name, event_date, image_url, category:categories(id, key, label), location:locations(name), creator:profiles!created_by(display_name)';
 
 // ---------------------------------------------------------------------------
 // fetchLocations — the list of localities (cities/municipalities), used by
@@ -39,6 +42,26 @@ export async function fetchLocations() {
 
   if (error) throw error;
   cachedLocations = data;
+  return data;
+}
+
+// ---------------------------------------------------------------------------
+// fetchCategories — the event types (Sport / Market / Music …). Baked into
+// the database, almost never change, and reused by the Discover filter and
+// the new-event form, so they are cached for the app session.
+// ---------------------------------------------------------------------------
+let cachedCategories = null;
+
+export async function fetchCategories() {
+  if (cachedCategories) return cachedCategories;
+
+  const { data, error } = await supabase
+    .from('categories')
+    .select('id, key, label')
+    .order('label');
+
+  if (error) throw error;
+  cachedCategories = data;
   return data;
 }
 
@@ -126,13 +149,14 @@ async function uploadEventImage(asset) {
 // Who created the event isn't sent from here: the database fills it in with
 // whoever is logged in (and refuses the insert if nobody is).
 // ---------------------------------------------------------------------------
-export async function createEvent({ name, eventDate, locationId, asset }) {
+export async function createEvent({ name, eventDate, locationId, categoryId, asset }) {
   const imageUrl = await uploadEventImage(asset);
 
   const { error } = await supabase.from('events').insert({
     name: name.trim(),
     event_date: eventDate, // 'YYYY-MM-DD' — maps to the Postgres `date` column
     location_id: locationId, // foreign key into the locations table
+    category_id: categoryId ?? null, // optional event type (Sport / Market / Music …)
     image_url: imageUrl,
   });
 

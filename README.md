@@ -25,3 +25,13 @@ Next for previewing, you need android app if ever you dont have you can run it i
    a //for android 
    w //for web
 ```
+
+> After changing environment variables, run `npx expo start -c` to clear the
+> Metro cache. If a UI change seems to be ignored, a stale cache is the usual
+> cause.
+
+## Project guide
+
+New to the codebase? Read **[DATA_FLOW.md](./DATA_FLOW.md)** — it explains what
+each file does, how a tap travels from a screen to Supabase and back, and the
+four-step recipe for adding a feature.

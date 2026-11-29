@@ -1,9 +1,10 @@
 // =============================================================================
 // components/EventDetailsModal.jsx — the event popup. Opened by tapping an
-// Upcoming card or a carousel image on Home. It shows the event photo, name,
-// category, date, locality and rating, plus a small "who's going" badge with
-// attendee initials (from event_attendees + profiles). Join and save buttons
-// work right here and stay in sync with the rest of the app.
+// Upcoming card, a carousel image on Home, or a saved event on Profile. It
+// shows the event photo, name, category, date, locality, host and rating, plus
+// a small "who's going" badge with attendee initials (from event_attendees +
+// profiles). Join, save and share buttons work right here and stay in sync
+// with the rest of the app.
 //
 //   eventId   — which event to show (the sheet loads the details itself)
 //   visible   — show/hide
@@ -14,6 +15,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
+  Share,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -129,6 +131,23 @@ export default function EventDetailsModal({ eventId, visible, onClose, onChanged
     }
   };
 
+  // Opens the phone's own share sheet with a short invite. If the person
+  // cancels or sharing isn't available, there is nothing to handle.
+  const handleShare = async () => {
+    if (!event) return;
+    try {
+      await Share.share({
+        message:
+          `${event.name}\n` +
+          `${formatDate(event.event_date)}` +
+          `${event.location?.name ? ` · ${event.location.name}` : ''}\n\n` +
+          'Found on Gimikko — Anong Gimik Mo!',
+      });
+    } catch (e) {
+      // dismissed or unsupported — no action needed
+    }
+  };
+
   const renderBody = () => {
     if (loading) {
       return (
@@ -173,6 +192,13 @@ export default function EventDetailsModal({ eventId, visible, onClose, onChanged
             {event.location?.name || 'No locality set'}
           </Text>
         </View>
+
+        {event.creator?.display_name ? (
+          <View style={styles.infoRow}>
+            <Ionicons name="person-outline" size={16} color="#05dd00" />
+            <Text style={styles.infoText}>Hosted by {event.creator.display_name}</Text>
+          </View>
+        ) : null}
 
         <Stars rating={event.avg_rating} />
 
@@ -234,6 +260,14 @@ export default function EventDetailsModal({ eventId, visible, onClose, onChanged
               size={20}
               color={saved ? '#ffffff' : '#05dd00'}
             />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.saveButton}
+            onPress={handleShare}
+            accessibilityLabel="Share event"
+          >
+            <Ionicons name="share-social-outline" size={20} color="#05dd00" />
           </TouchableOpacity>
         </View>
       </>

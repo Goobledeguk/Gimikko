@@ -11,7 +11,6 @@
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -93,7 +92,9 @@ export default function ReviewModal({ visible, onClose, onSubmitted }) {
       ) : events.length === 0 ? (
         <Text style={form.hint}>No events to review yet.</Text>
       ) : (
-        <ScrollView style={styles.eventList} nestedScrollEnabled>
+        // One list only — the sheet itself scrolls, so there is no nested
+        // ScrollView fighting the swipe-to-dismiss gesture.
+        <View style={styles.eventList}>
           {events.map((event) => {
             const selected = event.id === eventId;
             return (
@@ -122,7 +123,7 @@ export default function ReviewModal({ visible, onClose, onSubmitted }) {
               </TouchableOpacity>
             );
           })}
-        </ScrollView>
+        </View>
       )}
 
       <Text style={form.label}>Your Rating</Text>
@@ -176,7 +177,7 @@ const styles = StyleSheet.create({
     marginVertical: 20,
   },
   eventList: {
-    maxHeight: 190,
+    marginBottom: 4,
   },
   eventRow: {
     flexDirection: 'row',
