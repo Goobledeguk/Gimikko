@@ -18,7 +18,7 @@
 //        tap a button -> screen updates instantly -> database call (undone if it fails)
 //        "+" -> form -> createEvent() -> onCreated -> reload -> new event appears
 // =============================================================================
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   FlatList,
   Image,
@@ -29,6 +29,7 @@ import {
   View,
 } from 'react-native';
 import { ScrollView as ChipScrollView } from 'react-native-gesture-handler';
+import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import CreateEventModal from '../components/CreateEventModal.jsx';
 import Skeleton from '../components/Skeleton.jsx';
@@ -63,8 +64,14 @@ function EventCard({ event, revealed, saved, joined, onPress, onToggleSaved, onT
           <Text style={styles.cardTitle} numberOfLines={2}>
             {event.name}
           </Text>
-          <Text style={styles.cardDate}>{formatDate(event.event_date)}</Text>
-          {event.location && <Text style={styles.cardLocation}>{event.location.name}</Text>}
+          <Text style={styles.cardDate} numberOfLines={1}>
+            {formatDate(event.event_date)}
+          </Text>
+          {event.location && (
+            <Text style={styles.cardLocation} numberOfLines={1}>
+              {event.location.name}
+            </Text>
+          )}
 
           <View style={styles.actionRow}>
             <TouchableOpacity
@@ -143,10 +150,13 @@ export default function DiscoverScreen() {
 
   const filtersActive = search.trim() !== '' || categoryId !== null;
 
-  // Runs once when the screen first mounts
-  useEffect(() => {
-    loadEvents().finally(() => setLoading(false));
-  }, [loadEvents]);
+  // Runs on mount AND each time the tab gains focus, so save/join changes made
+  // in another tab (e.g. unsaving from Profile) are reflected here.
+  useFocusEffect(
+    useCallback(() => {
+      loadEvents().finally(() => setLoading(false));
+    }, [loadEvents])
+  );
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -359,7 +369,7 @@ const styles = StyleSheet.create({
   welcomeText: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#00cc00',
+    color: '#05dd00',
   },
   addButton: {
     width: 38,
@@ -391,8 +401,8 @@ const styles = StyleSheet.create({
   // Category chips
   chipScroll: {
     flexGrow: 0,
-    height: 44, // fixed so the row can never be measured shorter than its chips
-    marginBottom: 12,
+    height: 48, // room for the chips plus their breathing space
+    marginBottom: 10,
   },
   chipRow: {
     paddingHorizontal: 16,
@@ -403,6 +413,8 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     paddingHorizontal: 16,
     borderRadius: 18,
+    minHeight: 34,
+    justifyContent: 'center',
     backgroundColor: '#F2FDF1',
     borderWidth: 1,
     borderColor: '#d7f5d6',
@@ -415,6 +427,8 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#0a8f00',
     fontWeight: '600',
+    lineHeight: 17,
+    includeFontPadding: false,
   },
   chipTextSelected: {
     color: '#ffffff',
@@ -507,9 +521,9 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   actionButton: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: 'rgba(255,255,255,0.25)',
     alignItems: 'center',
     justifyContent: 'center',

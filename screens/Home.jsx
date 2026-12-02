@@ -184,28 +184,38 @@ export function Home() {
 
     return (
       <>
-        <Text style={styles.welcome}>Welcome back {profile.display_name}!</Text>
+        <Text style={styles.welcome} numberOfLines={1}>
+          Welcome back {profile.display_name}!
+        </Text>
 
         {/* Dashboard card */}
         <View style={styles.dashboard}>
           <View style={styles.locationRow}>
             <Ionicons name="location" size={16} color="#05dd00" />
-            <Text style={styles.locationText}>{localityText}</Text>
+            <Text style={styles.locationText} numberOfLines={1}>
+              {localityText}
+            </Text>
           </View>
 
           <View style={styles.statsRow}>
             <View style={styles.statBox}>
-              <Text style={styles.statNumber}>{stats.joined_count}</Text>
+              <Text style={styles.statNumber} numberOfLines={1}>
+                {stats.joined_count}
+              </Text>
               <Text style={styles.statLabel}>Events</Text>
             </View>
             <View style={styles.statDivider} />
             <View style={styles.statBox}>
-              <Text style={styles.statNumber}>{ratingText}</Text>
+              <Text style={styles.statNumber} numberOfLines={1}>
+                {ratingText}
+              </Text>
               <Text style={styles.statLabel}>Rating</Text>
             </View>
             <View style={styles.statDivider} />
             <View style={styles.statBox}>
-              <Text style={styles.statNumber}>{stats.saved_count}</Text>
+              <Text style={styles.statNumber} numberOfLines={1}>
+                {stats.saved_count}
+              </Text>
               <Text style={styles.statLabel}>Favorites</Text>
             </View>
           </View>
@@ -219,10 +229,16 @@ export function Home() {
 
         {/* Reviews */}
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionHeaderTitle}>What People Are Saying</Text>
-          <TouchableOpacity style={styles.reviewButton} onPress={() => setReviewVisible(true)}>
+          <Text style={styles.sectionHeaderTitle} numberOfLines={1}>
+            What People Are Saying
+          </Text>
+          <TouchableOpacity
+            style={styles.reviewButton}
+            onPress={() => setReviewVisible(true)}
+            accessibilityLabel="Write a review"
+          >
             <Ionicons name="create-outline" size={14} color="#ffffff" />
-            
+            <Text style={styles.reviewButtonText}>Review</Text>
           </TouchableOpacity>
         </View>
         {reviews.length === 0 ? (
@@ -233,14 +249,20 @@ export function Home() {
               <View style={styles.commentHeader}>
                 <Ionicons name="person-circle" size={36} color="#05dd00" />
                 <View style={styles.commentNameBlock}>
-                  <Text style={styles.commentName}>{review.reviewer?.display_name ?? 'Someone'}</Text>
+                  <Text style={styles.commentName} numberOfLines={1}>
+                    {review.reviewer?.display_name ?? 'Someone'}
+                  </Text>
                   <Stars rating={review.rating} />
                 </View>
               </View>
               {review.comment ? (
                 <Text style={styles.commentText}>{review.comment}</Text>
               ) : null}
-              {review.event && <Text style={styles.commentEvent}>on {review.event.name}</Text>}
+              {review.event && (
+                <Text style={styles.commentEvent} numberOfLines={1}>
+                  on {review.event.name}
+                </Text>
+              )}
             </View>
           ))
         )}
@@ -343,6 +365,7 @@ const styles = StyleSheet.create({
     color: '#05dd00',
     width: '100%',
     paddingLeft: 20,
+    paddingRight: 20,
     marginBottom: 10,
   },
 
@@ -369,6 +392,8 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   sectionHeaderTitle: {
+    flex: 1,
+    paddingRight: 8,
     fontFamily: 'Poppins-Bold',
     fontSize: 15,
     color: '#05dd00',
@@ -377,6 +402,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+    minHeight: 30,
     backgroundColor: '#05dd00',
     borderRadius: 16,
     paddingHorizontal: 12,
@@ -464,6 +490,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   locationText: {
+    flexShrink: 1,
     fontSize: 12,
     fontWeight: 'bold',
     color: '#666',
@@ -512,6 +539,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   commentNameBlock: {
+    flex: 1,
     justifyContent: 'center',
   },
   commentName: {

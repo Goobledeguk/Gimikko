@@ -178,17 +178,21 @@ export default function EventDetailsModal({ eventId, visible, onClose, onChanged
               <Text style={styles.typeTagText}>{event.category.label}</Text>
             </View>
           )}
-          <Text style={styles.name}>{event.name}</Text>
+          <Text style={styles.name} numberOfLines={2}>
+            {event.name}
+          </Text>
         </View>
 
         <View style={styles.infoRow}>
           <Ionicons name="calendar-outline" size={16} color="#05dd00" />
-          <Text style={styles.infoText}>{formatDate(event.event_date)}</Text>
+          <Text style={styles.infoText} numberOfLines={1}>
+            {formatDate(event.event_date)}
+          </Text>
         </View>
 
         <View style={styles.infoRow}>
           <Ionicons name="location-outline" size={16} color="#05dd00" />
-          <Text style={styles.infoText}>
+          <Text style={styles.infoText} numberOfLines={1}>
             {event.location?.name || 'No locality set'}
           </Text>
         </View>
@@ -196,7 +200,9 @@ export default function EventDetailsModal({ eventId, visible, onClose, onChanged
         {event.creator?.display_name ? (
           <View style={styles.infoRow}>
             <Ionicons name="person-outline" size={16} color="#05dd00" />
-            <Text style={styles.infoText}>Hosted by {event.creator.display_name}</Text>
+            <Text style={styles.infoText} numberOfLines={1}>
+              Hosted by {event.creator.display_name}
+            </Text>
           </View>
         ) : null}
 
@@ -330,6 +336,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   infoText: {
+    flexShrink: 1,
     fontSize: 13,
     color: '#555',
   },
@@ -410,6 +417,7 @@ const styles = StyleSheet.create({
   },
   joinButton: {
     flex: 1,
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

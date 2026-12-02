@@ -16,7 +16,7 @@ import Animated, { useSharedValue, useAnimatedStyle, withTiming } from 'react-na
 // ---------------------------------------------------------------------
 const THEME = {
   barBackground: '#ffffff',
-  activeColor: '#22cc00',
+  activeColor: '#05dd00',
   inactiveColor: '#8e8e93',
   iconSize: 26,
   barHeight: 64,
@@ -102,6 +102,9 @@ export default function CustomTabBar({ state, descriptors, navigation }) {
               onPress={onPress}
               style={styles.tabItem}
               activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel={options.tabBarAccessibilityLabel ?? route.name}
+              accessibilityState={{ selected: isFocused }}
             >
               {/* React Navigation's convention: tabBarIcon is called with
                   { focused, color, size } so ONE icon definition can handle
@@ -131,6 +134,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     alignItems: 'center',
     paddingBottom: THEME.bottomMargin,
+    paddingHorizontal: THEME.horizontalMargin,
     pointerEvents: 'box-none',
   },
   bar: {
@@ -140,8 +144,7 @@ const styles = StyleSheet.create({
     backgroundColor: THEME.barBackground,
     height: THEME.barHeight,
     borderRadius: THEME.barRadius,
-    marginHorizontal: THEME.horizontalMargin,
-    width: `${100 - (THEME.horizontalMargin / 4)}%`,
+    width: '100%',
     paddingHorizontal: THEME.tabsHorizontalPadding,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },

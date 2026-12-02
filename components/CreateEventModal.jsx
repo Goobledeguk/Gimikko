@@ -200,9 +200,11 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   chip: {
-    paddingVertical: 8,
+    paddingVertical: 7,
     paddingHorizontal: 16,
     borderRadius: 18,
+    minHeight: 34,
+    justifyContent: 'center',
     backgroundColor: '#F2FDF1',
     borderWidth: 1,
     borderColor: '#d7f5d6',
@@ -215,6 +217,8 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#0a8f00',
     fontWeight: '600',
+    lineHeight: 17,
+    includeFontPadding: false,
   },
   chipTextSelected: {
     color: '#ffffff',

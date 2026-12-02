@@ -112,7 +112,7 @@ export default function ProfileScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} colors={["#0BD318"]} />
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} colors={["#05dd00"]} />
         }
       >
 
@@ -123,20 +123,26 @@ export default function ProfileScreen() {
 
         {/* Name + inline edit icon, side by side in one row */}
         <View style={styles.nameRow}>
-          <Text style={styles.name}>{profile.display_name}</Text>
+          <Text style={styles.name} numberOfLines={1}>
+            {profile.display_name}
+          </Text>
           <TouchableOpacity
             style={styles.editIconButton}
             onPress={() => setShowEditPopup(true)}
           >
-            <Ionicons name="create-outline" size={20} color="#0BD318" />
+            <Ionicons name="create-outline" size={20} color="#05dd00" />
           </TouchableOpacity>
         </View>
-        <Text style={styles.username}>@{profile.username}</Text>
+        <Text style={styles.username} numberOfLines={1}>
+          @{profile.username}
+        </Text>
 
         {/* User's location */}
         <View style={styles.locationContainer}>
-          <Ionicons name="location" size={20} color="#0BD318" />
-          <Text style={styles.location}>{localityText}</Text>
+          <Ionicons name="location" size={20} color="#05dd00" />
+          <Text style={styles.location} numberOfLines={1}>
+            {localityText}
+          </Text>
         </View>
 
         {/* Short description or bio of the user */}
@@ -150,17 +156,23 @@ export default function ProfileScreen() {
         <View style={styles.statsContainer}>
 
           <View style={styles.statBox}>
-            <Text style={styles.statNumber}>{statValue("saved_count")}</Text>
+            <Text style={styles.statNumber} numberOfLines={1}>
+              {statValue("saved_count")}
+            </Text>
             <Text style={styles.statLabel}>Saved</Text>
           </View>
 
           <View style={styles.statBox}>
-            <Text style={styles.statNumber}>{statValue("joined_count")}</Text>
+            <Text style={styles.statNumber} numberOfLines={1}>
+              {statValue("joined_count")}
+            </Text>
             <Text style={styles.statLabel}>Joined</Text>
           </View>
 
           <View style={styles.statBox}>
-            <Text style={styles.statNumber}>{statValue("posted_count")}</Text>
+            <Text style={styles.statNumber} numberOfLines={1}>
+              {statValue("posted_count")}
+            </Text>
             <Text style={styles.statLabel}>Posted</Text>
           </View>
 
@@ -171,7 +183,7 @@ export default function ProfileScreen() {
         <Text style={styles.sectionTitle}>My Saved Gimik</Text>
 
         {loading ? (
-          <ActivityIndicator color="#0BD318" style={styles.savedLoading} />
+          <ActivityIndicator color="#05dd00" style={styles.savedLoading} />
         ) : savedEvents.length === 0 ? (
           <Text style={styles.emptyText}>
             Nothing saved yet. Tap an event in Discover, then the bookmark.
@@ -190,19 +202,25 @@ export default function ProfileScreen() {
                 <Ionicons
                   name={CATEGORY_ICONS[event.category?.key] ?? "calendar"}
                   size={28}
-                  color="#0BD318"
+                  color="#05dd00"
                 />
               </View>
 
               {/* Event information */}
               <View style={styles.eventInfo}>
                 <Text style={styles.eventTitle} numberOfLines={1}>{event.name}</Text>
-                <Text style={styles.eventDetails}>
-                  📅 {formatDate(event.event_date)}
-                </Text>
-                <Text style={styles.eventLocation}>
-                  📍 {event.location?.name ?? "No locality"}
-                </Text>
+                <View style={styles.eventMetaRow}>
+                  <Ionicons name="calendar-outline" size={12} color="#888" />
+                  <Text style={styles.eventDetails} numberOfLines={1}>
+                    {formatDate(event.event_date)}
+                  </Text>
+                </View>
+                <View style={styles.eventMetaRow}>
+                  <Ionicons name="location-outline" size={12} color="#888" />
+                  <Text style={styles.eventLocation} numberOfLines={1}>
+                    {event.location?.name ?? "No locality"}
+                  </Text>
+                </View>
               </View>
 
               <Ionicons name="chevron-forward" size={20} color="#bbb" />
@@ -220,7 +238,7 @@ export default function ProfileScreen() {
           onPress={() => setShowSettingsPopup(true)}
         >
           <View style={styles.eventIcon}>
-            <Ionicons name="settings-outline" size={28} color="#0BD318" />
+            <Ionicons name="settings-outline" size={28} color="#05dd00" />
           </View>
           <View style={styles.eventInfo}>
             <Text style={styles.eventTitle}>Settings</Text>
@@ -234,7 +252,7 @@ export default function ProfileScreen() {
           onPress={() => setShowAboutPopup(true)}
         >
           <View style={styles.eventIcon}>
-            <Ionicons name="information-circle-outline" size={28} color="#0BD318" />
+            <Ionicons name="information-circle-outline" size={28} color="#05dd00" />
           </View>
           <View style={styles.eventInfo}>
             <Text style={styles.eventTitle}>About</Text>
@@ -245,7 +263,7 @@ export default function ProfileScreen() {
         {/* Log out row */}
         <TouchableOpacity style={styles.eventCard} onPress={handleLogout}>
           <View style={styles.eventIcon}>
-            <Ionicons name="log-out-outline" size={28} color="#0BD318" />
+            <Ionicons name="log-out-outline" size={28} color="#05dd00" />
           </View>
           <View style={styles.eventInfo}>
             <Text style={styles.eventTitle}>Log out</Text>
@@ -398,6 +416,7 @@ const styles = StyleSheet.create({
 
   // Name + edit icon sit side by side in this row
   nameRow: {
+    maxWidth: "100%",
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
@@ -405,6 +424,7 @@ const styles = StyleSheet.create({
 
   // Style for the user's name
   name: {
+    flexShrink: 1,
     fontSize: 30,
     fontWeight: "bold",
     color: "#222",
@@ -422,6 +442,7 @@ const styles = StyleSheet.create({
 
   // Style for the username
   username: {
+    maxWidth: "100%",
     fontSize: 16,
     color: "#888",
     marginTop: 3,
@@ -429,6 +450,7 @@ const styles = StyleSheet.create({
 
   // Layout for the location icon and text
   locationContainer: {
+    maxWidth: "100%",
     flexDirection: "row",
     alignItems: "center",
     marginTop: 15,
@@ -436,6 +458,7 @@ const styles = StyleSheet.create({
 
   // Style for the location text
   location: {
+    flexShrink: 1,
     fontSize: 15,
     color: "#666",
     marginLeft: 5,
@@ -443,6 +466,7 @@ const styles = StyleSheet.create({
 
   // Style for the profile description
   bio: {
+    maxWidth: "100%",
     fontSize: 15,
     color: "#666",
     textAlign: "center",
@@ -478,7 +502,7 @@ const styles = StyleSheet.create({
   statNumber: {
     fontSize: 23,
     fontWeight: "bold",
-    color: "#0BD318",
+    color: "#05dd00",
   },
 
   // Style for the statistic label
@@ -493,7 +517,7 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
     fontSize: 23,
     fontWeight: "bold",
-    color: "#0BD318",
+    color: "#05dd00",
     marginTop: 30,
     marginBottom: 12,
   },
@@ -544,18 +568,26 @@ const styles = StyleSheet.create({
     color: "#333",
   },
 
+  // One small icon + text line (date / locality)
+  eventMetaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginTop: 4,
+  },
+
   // Style for the event date
   eventDetails: {
+    flexShrink: 1,
     fontSize: 13,
     color: "#777",
-    marginTop: 4,
   },
 
   // Style for the event locality
   eventLocation: {
+    flexShrink: 1,
     fontSize: 12,
     color: "#888",
-    marginTop: 3,
   },
 
   // ---- Popup (Modal) shared styles ----
@@ -582,7 +614,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   popupCloseButton: {
-    backgroundColor: "#0BD318",
+    backgroundColor: "#05dd00",
     paddingVertical: 10,
     paddingHorizontal: 32,
     borderRadius: 20,

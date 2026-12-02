@@ -35,6 +35,11 @@ export default function ReviewModal({ visible, onClose, onSubmitted }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
+  // Don't let the sheet vanish mid-save; the request would finish silently.
+  const handleClose = () => {
+    if (!submitting) onClose();
+  };
+
   // Load the event list only when the sheet is opened (and reset the form).
   useEffect(() => {
     if (!visible) return;
@@ -84,7 +89,7 @@ export default function ReviewModal({ visible, onClose, onSubmitted }) {
   };
 
   return (
-    <BottomSheet visible={visible} title="Write a Review" onClose={onClose}>
+    <BottomSheet visible={visible} title="Write a Review" onClose={handleClose}>
       <Text style={form.label}>Which event did you attend?</Text>
 
       {loading ? (
@@ -115,7 +120,7 @@ export default function ReviewModal({ visible, onClose, onSubmitted }) {
                   <Text style={styles.eventName} numberOfLines={1}>
                     {event.name}
                   </Text>
-                  <Text style={styles.eventMeta}>
+                  <Text style={styles.eventMeta} numberOfLines={1}>
                     {formatDate(event.event_date)}
                     {event.location?.name ? `  •  ${event.location.name}` : ''}
                   </Text>

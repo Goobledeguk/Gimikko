@@ -56,7 +56,10 @@ export default function LocalityPicker({ value, onChange }) {
             style={[styles.chip, selected && styles.chipSelected]}
             onPress={() => onChange(location.id)}
           >
-            <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
+            <Text
+              style={[styles.chipText, selected && styles.chipTextSelected]}
+              numberOfLines={1}
+            >
               {location.name}
             </Text>
           </TouchableOpacity>
@@ -75,9 +78,12 @@ const styles = StyleSheet.create({
   chip: {
     borderWidth: 1.5,
     borderColor: '#05dd00',
-    borderRadius: 16,
-    paddingHorizontal: 14,
+    borderRadius: 18,
+    paddingHorizontal: 16,
     paddingVertical: 7,
+    minHeight: 34,
+    justifyContent: 'center',
+    maxWidth: '100%',
   },
   chipSelected: {
     backgroundColor: '#05dd00',
@@ -86,6 +92,8 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
     color: '#05dd00',
+    lineHeight: 17,
+    includeFontPadding: false,
   },
   chipTextSelected: {
     color: '#ffffff',

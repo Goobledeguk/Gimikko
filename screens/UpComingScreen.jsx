@@ -181,7 +181,7 @@ export default function UpComingScreen() {
     const selected = id === selectedLocationId;
     return (
       <TouchableOpacity
-        key={label}
+        key={id ?? 'all'}
         style={[styles.chip, selected && styles.chipSelected]}
         onPress={() => selectLocality(id)}
       >
@@ -195,7 +195,7 @@ export default function UpComingScreen() {
       return (
         <View style={styles.skeletonList}>
           {[0, 1, 2, 3].map((key) => (
-            <Skeleton key={key} width="100%" height={120} radius={16} style={styles.skeletonCard} />
+            <Skeleton key={key} width="100%" height={128} radius={16} style={styles.skeletonCard} />
           ))}
         </View>
       );
@@ -297,22 +297,21 @@ const styles = StyleSheet.create({
   // the screen's height and squeezes the list out
   chipScroll: {
     flexGrow: 0,
-    height: 50, // fixed so the row can never be measured shorter than its chips
+    height: 56, // room for the chips plus their breathing space
   },
   chipRow: {
-    marginTop: 4,
     paddingHorizontal: 20,
-    paddingBottom: 14,
+    paddingBottom: 12,
     gap: 8,
     alignItems: 'center', // keeps every chip (and its text) fully visible
   },
   chip: {
     borderWidth: 1.5,
     borderColor: '#05dd00',
-    borderRadius: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    minHeight: 32,
+    borderRadius: 18,
+    paddingHorizontal: 16,
+    paddingVertical: 7,
+    minHeight: 34,
     justifyContent: 'center',
   },
   chipSelected: {
@@ -323,6 +322,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#05dd00',
     lineHeight: 17, // avoids clipped/half-height text on Android
+    includeFontPadding: false,
   },
   chipTextSelected: {
     color: '#ffffff',
@@ -339,7 +339,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   card: {
-    height: 120,
+    height: 128,
     borderRadius: 16,
     overflow: 'hidden',
     justifyContent: 'flex-end',
@@ -348,13 +348,10 @@ const styles = StyleSheet.create({
   cardImage: {
     borderRadius: 16,
   },
+  // Covers the whole photo so the white text stays readable on any image.
   cardOverlay: {
-    width: '100%',
-  height: 220,
-  borderRadius: 12,
-  overflow: 'hidden',
-  position: 'relative',
-    backgroundColor: 'rgba(0, 0, 0, 0.68)',
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
   },
   cardContent: {
     padding: 12,

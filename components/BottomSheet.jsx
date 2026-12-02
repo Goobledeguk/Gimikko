@@ -97,7 +97,7 @@ export default function BottomSheet({ visible, title, onClose, children }) {
       <GestureHandlerRootView style={styles.root}>
         <KeyboardAvoidingView
           style={styles.overlay}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
           {/* Tapping the dim area outside the sheet also closes it */}
           <Pressable
