@@ -350,8 +350,12 @@ const styles = StyleSheet.create({
   },
   // Covers the whole photo so the white text stays readable on any image.
   cardOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+position: 'absolute',
+  left: 0,
+  right: 0,
+  top: 0,
+  bottom: 0,
+      backgroundColor: 'rgba(0, 0, 0, 0.55)',
   },
   cardContent: {
     padding: 12,
