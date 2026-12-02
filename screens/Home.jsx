@@ -133,9 +133,7 @@ export function Home() {
     [recommended]
   );
 
-  const localityText = profile.location
-    ? `${profile.location.name}, ${profile.location.province}`
-    : 'No locality set';
+
 
   // 0 means nobody has reviewed this person's events yet
   const ratingText = stats && stats.avg_rating > 0 ? stats.avg_rating.toFixed(1) : '–';
@@ -190,12 +188,7 @@ export function Home() {
 
         {/* Dashboard card */}
         <View style={styles.dashboard}>
-          <View style={styles.locationRow}>
-            <Ionicons name="location" size={16} color="#05dd00" />
-            <Text style={styles.locationText} numberOfLines={1}>
-              {localityText}
-            </Text>
-          </View>
+          
 
           <View style={styles.statsRow}>
             <View style={styles.statBox}>
@@ -395,17 +388,17 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingRight: 8,
     fontFamily: 'Poppins-Bold',
-    fontSize: 15,
+    fontSize: 13,
     color: '#05dd00',
   },
   reviewButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 3,
     minHeight: 30,
     backgroundColor: '#05dd00',
     borderRadius: 16,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     paddingVertical: 6,
   },
   reviewButtonText: {
