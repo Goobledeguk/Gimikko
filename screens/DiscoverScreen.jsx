@@ -469,7 +469,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden', // clips the image + overlay to the rounded corners
     backgroundColor: '#f0f0f0',
     marginBottom: 12,
-    elevation: 2,
+    elevation: 2, //elevate z-axis (depth)
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,

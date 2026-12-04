@@ -10,7 +10,7 @@
 
 ## Running the App
 
-To run the Gimmikko, run the following command for dependencies first: 
+To run Gimikko, install the dependencies first:
 
 ```bash
   npm install 
@@ -32,6 +32,6 @@ Next for previewing, you need android app if ever you dont have you can run it i
 
 ## Project guide
 
-New to the codebase? Read **[DATA_FLOW.md](./DATA_FLOW.md)** — it explains what
+New to the codebase? Read **[docs/DATA_FLOW.md](./docs/DATA_FLOW.md)** — it explains what
 each file does, how a tap travels from a screen to Supabase and back, and the
 four-step recipe for adding a feature.

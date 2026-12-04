@@ -82,8 +82,8 @@ UI event → service function → Supabase → service returns data → setState
 | `index.js` | Expo entry point (`registerRootComponent`). Usually never edited. |
 | `app.json` | Native app config (name, icons, splash, plugins). |
 | `.env` | Supabase URL + publishable key. Never commit secrets. |
-| `DATA_FLOW.md` | This guide. |
-| `DOCUMENTATION.md` / `SETUP.md` | Older long-form docs / setup steps. |
+| `docs/DATA_FLOW.md` | This guide. |
+| `docs/DOCUMENTATION.md` / `docs/SETUP.md` | Older long-form docs / setup steps. |
 
 ### `context/`
 
